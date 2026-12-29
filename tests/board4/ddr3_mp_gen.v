@@ -8,7 +8,9 @@
 `default_nettype none
 module ddr3_mp_gen #(
     parameter [1:0] PORT = 0,
-    parameter [19:0] SWEEP_MAX = 20'hFFFFF
+    parameter [19:0] SWEEP_MAX = 20'hFFFFF,
+    parameter MODE = 3,                 // bit 0: random byte enables in writes, bit 1: writes in the random phase
+    parameter ENABLE = 1                // 0: the port stays idle
 ) (
     input  wire        clk,                // pclk
     input  wire        run,                // init_done
@@ -24,6 +26,7 @@ module ddr3_mp_gen #(
     output reg  [31:0] ops,
     output reg  [31:0] reads,
     output reg  [15:0] errs,
+    output reg  [15:0] spur,            // read data that nobody asked for
     output reg  [25:0] ferr
 );
 function [15:0] hash(input [25:0] a);
@@ -40,15 +43,15 @@ reg [3:0]  wp, rp;
 wire [4:0] outst = {1'b0, wp} - {1'b0, rp};
 
 wire accepted = valid && ready;
-initial begin valid = 0; in_rand = 0; ops = 0; reads = 0; errs = 0; ferr = 0; k = 0; wp = 0; rp = 0; r = 32'hACE1ACE1 ^ {30'd0, PORT}; end
+initial begin valid = 0; in_rand = 0; ops = 0; reads = 0; errs = 0; spur = 0; ferr = 0; k = 0; wp = 0; rp = 0; r = 32'hACE1ACE1 ^ {30'd0, PORT}; end
 
 wire [19:0] kk = r[19:0] & SWEEP_MAX;      // SWEEP_MAX is 2^n - 1
 wire [1:0]  opc = r[21:20];
-wire        is_rd = !opc[1];
+wire        is_rd = !opc[1] || !MODE[1];
 
 always @(posedge clk) begin
     r <= {r[30:0], r[31] ^ r[21] ^ r[1] ^ r[0]};
-    if (!run) begin
+    if (!run || !ENABLE) begin
         valid <= 0; k <= 0; in_rand <= 0; wp <= 0; rp <= 0;
     end else begin
         if (accepted) begin
@@ -64,10 +67,12 @@ always @(posedge clk) begin
                 end else k <= k;
             end else if (!is_rd || outst < 5'd12) begin
                 valid <= 1; addr <= kaddr(kk); wdata <= hash(kaddr(kk));
-                we <= !is_rd; be <= (opc == 2'd3) ? r[23:22] : 2'b11;
+                we <= !is_rd; be <= (opc == 2'd3 && MODE[0]) ? r[23:22] : 2'b11;
             end else valid <= 0;
         end
-        if (rvalid) begin
+        if (rvalid && outst == 5'd0) begin
+            if (spur != 16'hFFFF) spur <= spur + 1;
+        end else if (rvalid) begin
             reads <= reads + 1;
             rp <= rp + 1;
             if (rdata !== hash(qa[rp])) begin

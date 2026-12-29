@@ -53,6 +53,7 @@ module papilio_ddr3_ctrl #(
     parameter RC_P   = 0,                    // ACT -> ACT, same bank
     parameter RD2ACT_P = 0,                  // READ -> ACT, same bank
     parameter WR2ACT_P = 0,                  // WRITE -> ACT, same bank
+    parameter RDG_P  = 0,                    // READ -> READ (any bank): minimum gap in pclk, 0 = no limit beyond 1
     parameter WTR_P  = 0,                    // WRITE -> READ
     parameter RTW_P  = 2,                    // READ -> WRITE
     parameter RFC_P  = 0,                    // REFRESH -> any command
@@ -90,6 +91,7 @@ module papilio_ddr3_ctrl #(
     output wire        timeout, selftest_fail,
     output reg  [3:0]  owed,                 // refreshes owed now
     output reg  [3:0]  owed_max,             // most that were owed at once (8 is the limit)
+    output reg [NPORTS-1:0] dbg_rdi,     // debug: one pclk per READ command, one-hot port it was issued for
     output reg         ref_overrun,          // sticky: more than 8 were owed. Must never be set
 
     inout  wire [15:0] DDR3_DQ,
@@ -173,7 +175,7 @@ end endgenerate
 // ---------------------------------------------------------------- bank and global timers
 reg [7:0] bopen = 8'd0;
 reg [3:0] bt [0:7];                     // pclk until an ACT may go (closed bank), or an access may go (open bank: up to RC - RCD)
-reg [3:0] wtr = 4'd0, rtw = 4'd0, rfc = 4'd0;
+reg [3:0] wtr = 4'd0, rtw = 4'd0, rfc = 4'd0, rdg = 4'd0;
 reg [L_FAW+8:0] hist = 0;               // an ACT went out n+1 pclk ago
 reg [15:0] rtim = 16'd0;
 integer k, ki, kf, kc, ks;
@@ -208,7 +210,7 @@ assign chain_v[NPORTS] = 1'b0; assign chain_a[NPORTS] = 1'b0; assign chain_p[2*N
 generate for (gq = 0; gq < NPORTS; gq = gq + 1) begin : g_can
     assign can_act[gq] = (st[gq] == S_ACT) && !bopen[r_bk[gq]] && bt[r_bk[gq]] == 4'd0 && act_gate;
     assign can_rw[gq]  = (st[gq] == S_RW) && bt[r_bk[gq]] <= (L_RC - L_RCD) && rfc == 4'd0 &&
-                         (r_we[gq] ? rtw == 4'd0 : wtr == 4'd0);
+                         (r_we[gq] ? rtw == 4'd0 : (wtr == 4'd0 && rdg == 4'd0));
     wire c = can_act[gq] | can_rw[gq];
     assign chain_v[gq] = c | chain_v[gq + 1];
     assign chain_a[gq] = c ? can_act[gq] : chain_a[gq + 1];
@@ -227,6 +229,7 @@ reg [3:0] btn;
 always @(posedge pclk) begin
     op_r <= NOP;
     pend <= 1'b0;
+    dbg_rdi <= {NPORTS{1'b0}};
     if (sel_go) begin pend <= 1'b1; pact <= sel_act; pp <= sel_p; end
     for (k = 0; k < NPORTS; k = k + 1) if (p_valid[k] && p_ready[k]) begin
         st[k] <= S_ACT; r_bk[k] <= d_bk[k]; r_row[k] <= d_row[k]; r_col[k] <= d_col[k];
@@ -235,6 +238,7 @@ always @(posedge pclk) begin
     // timers
     for (k = 0; k < 8; k = k + 1) if (bt[k] != 4'd0) bt[k] <= bt[k] - 4'd1;
     if (wtr != 4'd0) wtr <= wtr - 4'd1;
+    if (rdg != 4'd0) rdg <= rdg - 4'd1;
     if (rtw != 4'd0) rtw <= rtw - 4'd1;
     if (rfc != 4'd0) rfc <= rfc - 4'd1;
     hist <= {hist[L_FAW+7:0], 1'b0};
@@ -242,7 +246,7 @@ always @(posedge pclk) begin
     if (!init_done) begin
         for (k = 0; k < NPORTS; k = k + 1) st[k] <= S_IDLE;
         pend <= 1'b0;
-        bopen <= 8'd0; wtr <= 4'd0; rtw <= 4'd0; rfc <= 4'd0; hist <= 0;
+        bopen <= 8'd0; rdg <= 4'd0; wtr <= 4'd0; rtw <= 4'd0; rfc <= 4'd0; hist <= 0;
         for (k = 0; k < 8; k = k + 1) bt[k] <= 4'd0;
     end else if (do_ref) begin
         op_r <= REF; a_r <= 13'd0; ba_r <= 3'd0;
@@ -262,9 +266,11 @@ always @(posedge pclk) begin
             end else begin
                 op_r <= RD; a_r <= {2'b10, 1'b1, s_rcol};           // A12 = 1 (BL8), A10 = 1
                 rtw <= RTW_P - 1;
+                if (RDG_P > 1) rdg <= RDG_P - 1;
                 btn = L_RD2A - 1;
             end
             tag_r <= {pp, s_col[2:0]};
+            if (!s_we) dbg_rdi[pp] <= 1'b1;
             if (bt[s_bk] > btn + 4'd1) bt[s_bk] <= bt[s_bk] - 4'd1; else bt[s_bk] <= btn;
         end
     end
@@ -326,6 +332,6 @@ end endgenerate
 initial begin
     for (k = 0; k < NPORTS; k = k + 1) begin st[k] = S_IDLE; r_bk[k] = 0; r_row[k] = 0; r_col[k] = 0; r_we[k] = 0; r_be[k] = 0; r_wd[k] = 0; end
     for (k = 0; k < 8; k = k + 1) bt[k] = 0;
-    owed = 0; owed_max = 0; ref_overrun = 0; p_rvalid = 0;
+    dbg_rdi = 0; owed = 0; owed_max = 0; ref_overrun = 0; p_rvalid = 0;
 end
 endmodule

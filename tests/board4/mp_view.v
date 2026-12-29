@@ -9,6 +9,7 @@ module mp_view (
     input  wire [127:0] p_ops,
     input  wire [127:0] p_reads,
     input  wire [63:0]  p_errs,
+    input  wire [63:0]  p_spur,
     input  wire [103:0] p_ferr,
     input  wire        init_done,
     input  wire [2:0]  slot0, slot1,
@@ -71,14 +72,15 @@ function [7:0] chr(input [3:0] r, input [6:0] cc);
             chr = at("UPTIME SEC 0X", 13, c);
             if (c >= 13 && c < 21) chr = hexn(secs, 8, c - 13);
         end
-        4'd5: chr = at("PORT STATE  OPS       READS     ERRORS  FIRST FAIL", 49, c);
+        4'd5: chr = at("PORT STATE  OPS       READS     ERRORS SPUR FIRST FAIL", 54, c);
         4'd6, 4'd7, 4'd8, 4'd9: begin
             if (c == 0) chr = 8'h30 + p;
             if (c >= 5 && c < 10) chr = p_rand[p] ? at("RAND", 4, c - 5) : at("SWEEP", 5, c - 5);
             if (c >= 12 && c < 20) chr = hexn(p_ops[32*p +: 32], 8, c - 12);
             if (c >= 22 && c < 30) chr = hexn(p_reads[32*p +: 32], 8, c - 22);
             if (c >= 32 && c < 36) chr = hexn({16'd0, p_errs[16*p +: 16]}, 4, c - 32);
-            if (p_errs[16*p +: 16] != 16'd0 && c >= 40 && c < 47) chr = hexn({6'd0, p_ferr[26*p +: 26]}, 7, c - 40);
+            if (c >= 39 && c < 43) chr = hexn({16'd0, p_spur[16*p +: 16]}, 4, c - 39);
+            if (p_errs[16*p +: 16] != 16'd0 && c >= 45 && c < 52) chr = hexn({6'd0, p_ferr[26*p +: 26]}, 7, c - 45);
         end
         4'd11: begin
             chr = at("OVERALL:", 8, c);

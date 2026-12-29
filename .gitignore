@@ -20,3 +20,4 @@ ddr3_parameters.vh
 tests/sim/vendor/
 tests/board/out/
 tests/board4/out/
+tests/board4/out*/
