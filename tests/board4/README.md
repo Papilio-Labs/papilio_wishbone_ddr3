@@ -24,8 +24,7 @@ it never asked for). That port's FIFO is then shifted for good, so every later r
 returned read being routed to the wrong port (tag or valid path), or at a lost return, only when several ports are active.
 A minimum read-to-read gap (`RDG_P`, tried 3..8) does not change it. Full-width byte enables only (mode 2) fail the same way.
 
-`dbg_rdi` on the controller (one-hot port of each READ command issued) and `debug/top_rdcount.v` (shows the issued READ
-count per port in the FIRST FAIL column) are there to tell "issued for the wrong port" from "returned to the wrong port".
+The experiments `RDG_P` (minimum read-to-read gap) and `dbg_rdi` (one-hot port of each READ command issued, with `debug/top_rdcount.v` showing the count per port in the FIRST FAIL column) are on the branch `feature/4port-debug`, not in the release, to tell "issued for the wrong port" from "returned to the wrong port".
 That build could not be read: the HDMI capture showed No Video for it and, later, for the known good build too, so the board
 or capture chain had changed. Next step: load `debug/top_rdcount.v` once video is back.
 

@@ -4,7 +4,7 @@
 
 ## Purpose
 
-DDR3 for the Papilio Retrocade (128 MB, 16 bit, Tang Primer 20K module) as a library: PHY with training, 1-4 port controller,
+DDR3 for the Papilio Retrocade (128 MB, 16 bit, Tang Primer 20K module) as a library: PHY with training, controller (use 1 port; 2-4 ports fail on the board, see README Known issues),
 Wishbone slave for the ESP32, hardware verify. Use it for frame buffers, capture buffers, and as main memory of ported cores.
 
 ## File map
@@ -13,7 +13,7 @@ Wishbone slave for the ESP32, hardware verify. Use it for frame buffers, capture
 gateware/papilio_ddr3_phy.v      PHY (Apache-2.0, nand2mario, changed by Papilio Labs)
 gateware/papilio_ddr3_pll.v      rPLL (27 MHz in; 398.25 / 99.56 MHz)
 gateware/papilio_ddr3_init.v     PLL + PHY + start-up + training; also the raw mode
-gateware/papilio_ddr3_ctrl.v     1-4 port controller, refresh
+gateware/papilio_ddr3_ctrl.v     controller (use 1 port; 2-4 ports fail on the board, see README Known issues), refresh
 gateware/papilio_ddr3_verify.v   verify engine
 gateware/papilio_ddr3_wb.v       Wishbone wrapper (default 0xA000)
 gateware/constraints/*.cst|sdc   pins and timing

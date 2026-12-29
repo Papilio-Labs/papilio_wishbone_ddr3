@@ -1,6 +1,6 @@
 // MIT License, Copyright (c) 2026 Papilio Labs
 // Board test of the 4-port controller: four traffic generators (ddr3_mp_gen) on papilio_ddr3_ctrl (NPORTS=4), result as text on HDMI.
-module top #(parameter RDG = 0, parameter MODE = 3, parameter [3:0] EN = 4'b1111) (
+module top #(parameter MODE = 3, parameter [3:0] EN = 4'b1111) (
     input  wire clk_27mhz,
     output wire       O_tmds_clk_p, O_tmds_clk_n,
     output wire [2:0] O_tmds_data_p, O_tmds_data_n,
@@ -24,13 +24,13 @@ module top #(parameter RDG = 0, parameter MODE = 3, parameter [3:0] EN = 4'b1111
     wire [63:0] pd;
     wire [63:0] prd;
     wire [2:0] slot0, slot1; wire [1:0] rl;
-    wire [3:0] dbg_rdi; wire [3:0] owed, owed_max; wire ref_overrun;
+    wire [3:0] owed, owed_max; wire ref_overrun;
 
-    papilio_ddr3_ctrl #(.NPORTS(4), .RLINE(0), .RDG_P(RDG)) u_ctrl (
+    papilio_ddr3_ctrl #(.NPORTS(4), .RLINE(0)) u_ctrl (
         .clk27(clk), .resetn(1'b1), .fclk_in(1'b0), .pclk_in(1'b0), .pll_lock_in(1'b0), .pclk(pclk), .pll_lock(pll_lock), .retrain(1'b0),
         .p_valid(pv), .p_ready(pr), .p_addr(pa), .p_we(pw), .p_be(pb), .p_wdata(pd), .p_rvalid(prv), .p_rdata(prd), .p_rline(),
         .init_done(init_done), .slot0(slot0), .slot1(slot1), .rl(rl), .attempts(), .stop_ph(), .wr_early(), .eye(), .wstep(),
-        .phy_ready(), .timeout(), .selftest_fail(), .dbg_rdi(dbg_rdi), .dbg_rdi(), .owed(owed), .owed_max(owed_max), .ref_overrun(ref_overrun),
+        .phy_ready(), .timeout(), .selftest_fail(), .owed(owed), .owed_max(owed_max), .ref_overrun(ref_overrun),
         .DDR3_DQ(DDR3_DQ), .DDR3_DQS(DDR3_DQS), .DDR3_A(DDR3_A), .DDR3_BA(DDR3_BA), .DDR3_nWE(DDR3_nWE), .DDR3_nRAS(DDR3_nRAS),
         .DDR3_nCAS(DDR3_nCAS), .DDR3_CK(DDR3_CK), .DDR3_nRESET(DDR3_nRESET), .DDR3_CKE(DDR3_CKE), .DDR3_ODT(DDR3_ODT), .DDR3_DM(DDR3_DM));
 

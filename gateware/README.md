@@ -3,7 +3,7 @@
 | File | Module | Role |
 |---|---|---|
 | `papilio_ddr3_wb.v` | `papilio_ddr3_wb` | Wishbone slave (extended tier, default 0xA000, 8 KB): CSR, training and refresh registers, direct access, 1024-word paged window, hardware verify. Clock crossing with toggle handshakes. |
-| `papilio_ddr3_ctrl.v` | `papilio_ddr3_ctrl` | 1 to 4 ports on pclk, closed page with auto precharge, refresh with an owed counter, in-order reads, optional 8-word line |
+| `papilio_ddr3_ctrl.v` | `papilio_ddr3_ctrl` | 1 port validated on the board (2 to 4 ports pass simulation, fail on the board: see the main README), on pclk, closed page with auto precharge, refresh with an owed counter, in-order reads, optional 8-word line |
 | `papilio_ddr3_verify.v` | `papilio_ddr3_verify` | verify engine on one controller port |
 | `papilio_ddr3_init.v` | `papilio_ddr3_init` | PLL, reset, DDR3 start-up and read training around the PHY. Also the "raw mode": use it alone and drive `u_op`, `u_ba`, `u_a`, `u_din`, `u_be` yourself |
 | `papilio_ddr3_phy.v` | `papilio_ddr3_phy` | the PHY (Apache-2.0, nand2mario, changed by Papilio Labs) |

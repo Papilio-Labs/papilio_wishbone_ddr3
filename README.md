@@ -1,23 +1,23 @@
 # papilio_wishbone_ddr3
 
 DDR3 memory for the Papilio Retrocade: the 128 MB DDR3 of the Tang Primer 20K module, as a Papilio library. It has the DDR3 PHY
-with its start-up and read training, a controller with 1 to 4 ports, a Wishbone slave for the ESP32, a hardware memory test, an
+with its start-up and read training, a controller with 1 port (2 to 4 ports are experimental, see Known issues), a Wishbone slave for the ESP32, a hardware memory test, an
 ESP32 API and a Papilio OS command line.
 
-**Status: first version. Simulated, fitted with the Gowin tools, and run on a Papilio Retrocade (2026-12-28).**
+**Status: version 0.1.0, first release. Simulated, fitted with the Gowin tools, and run on a Papilio Retrocade (2026-12-28).**
 
 Board results (SRAM load, no flash): training found slots 6/6, read latency 1, no retries; address lines A0-A25 and the 16 data lines
 good; all four hardware verify patterns pass over the full 128 MB, repeatedly (4 cycles in `tests/board`); refresh never more than 7 behind,
 no overrun. The ESP32 API and the Papilio OS commands `ddr3 status`, `train`, `train retrain`, `read`, `write`, `fill`, `dump`, `verify` and
 `tutorial` were run through the template bus, including blocks across page borders, a retrain, and a full 128 MB verify in 11.3 s.
-Not yet tested on the board: the 4-port controller, long soak runs, the unit tests in `tests/hw` (the CLI covers the same calls).
+Not yet tested on the board: long soak runs, the unit tests in `tests/hw` (the CLI covers the same calls).
 
 ## Pieces
 
 | Layer | Files | Use it when |
 |---|---|---|
 | Raw mode | `papilio_ddr3_init` (PLL, PHY, training) | you bring your own scheduler (a core that needs its own access pattern) |
-| Controller | `papilio_ddr3_ctrl` (1 to 4 ports) | a core needs DDR3 as a RAM with valid/ready ports |
+| Controller | `papilio_ddr3_ctrl` (1 port validated, 2 to 4 experimental) | a core needs DDR3 as a RAM with valid/ready ports |
 | Wishbone | `papilio_ddr3_wb` | the ESP32 should read and write it, or test it |
 | ESP32 | `PapilioDdr3`, `PapilioDdr3OS` | C++ API and the `ddr3` command line |
 
@@ -113,6 +113,21 @@ The measuring tops and the commands are in `tests/build`.
 The clock-gate enables (`stop_b`, `stop_l`) change only while the DDR3 clock is stopped at start-up. Without placing them
 next to the gates (`INS_LOC`, `tests/build/README.md`) the router misses that check by 0.2 to 0.4 ns; with the two lines it has margin.
 
+## Known issues
+
+**Several ports active at the same time do not work on the board yet.** `papilio_ddr3_ctrl` with `NPORTS` of 2 to 4 passes the
+simulation (a PHY stand-in that checks the DDR3 timing rules) and fits with timing met, but on the Retrocade, with two or more
+traffic generators reading at once, returned reads carry wrong data and a few reach the wrong port. One port alone is clean
+(about 277M reads, 0 errors). It is not read spacing (a minimum gap between reads did not change it) and not write turnaround
+(reads-only fails too). The suspects are the PHY's read capture when other commands go out inside a read's latency window, and
+the tag-to-data alignment. The experiments and numbers are in `tests/board4/README.md`. The branch `feature/4port-debug` has a build that
+counts the READs issued per port.
+
+What this means for use:
+- Use `papilio_ddr3_ctrl` with `NPORTS(1)`, or the raw mode (`papilio_ddr3_init`) with your own scheduler.
+- `papilio_ddr3_wb` uses two ports internally (bus window and verify engine). Everything above was run with one of them busy
+  at a time (the ESP32 API, the CLI and a verify run one after the other). Using the window while a verify runs is not tested.
+
 ## Toolchain
 
 The library builds with Gowin EDA 1.9.11.03 (the Education edition is enough). **It does not build with the open-source flow
@@ -128,7 +143,7 @@ cd tests/hw && pio test -e esp32    # on the board: later
 ```
 
 Simulation uses a PHY stand-in that checks the DDR3 command timing rules (`tests/sim/README.md`): random words and byte enables
-on 1 and 4 ports, all banks, in-order reads, refresh never more than 8 behind, the Wishbone window and the verify engine.
+on 1 and 4 ports (against the stand-in only), all banks, in-order reads, refresh never more than 8 behind, the Wishbone window and the verify engine.
 It does not test the PHY itself, which comes from a design that runs on the board.
 
 ## Licence
