@@ -28,3 +28,22 @@ A minimum read-to-read gap (`RDG_P`, tried 3..8) does not change it. Full-width 
 count per port in the FIRST FAIL column) are there to tell "issued for the wrong port" from "returned to the wrong port".
 That build could not be read: the HDMI capture showed No Video for it and, later, for the known good build too, so the board
 or capture chain had changed. Next step: load `debug/top_rdcount.v` once video is back.
+
+### Debug build result (4 ports, mode 3, `debug/top_rdcount.v`, after ~62 s)
+
+FIRST FAIL column = READ commands issued for that port by the controller (`dbg_rdi`).
+
+| Port | READs issued | returned to it (READS + SPUR) | errors |
+|---|---|---|---|
+| 0 | 0x30 (48) | 0x2B + 2 = 45 | 0x2B |
+| 1 | 0x20 (32) | 0x1A + 4 = 30 | 0x1A |
+| 2 | 0x10 (16) | 0x0C + 0xA = 22 | 0x0C |
+| 3 | 0x11 (17) | 5 + 0xB = 16 | 5 |
+
+Issued total 113 = returned total 113: no read return is lost, and the returns are mostly routed to the right port, but a few
+reach another port (port 2 got 6 more than it issued) and every returned read that was counted has wrong data. Each port stops
+issuing reads at a multiple of 16 (the generator's 4-bit FIFO pointer wraps and blocks reads until the missing returns arrive).
+So the generator stall is a consequence; the cause is wrong data (and some wrong tags) once reads of different ports are in
+flight together. Single port is clean. Suspects: DQS gate / read capture of the PHY when other commands (ACT, WRITE to
+other banks) go out inside the read latency window; the tag-to-data alignment for commands close together.
+Reads-only with 2 ports (`--mode 0 --en 3`, also with `--rdg 8`) fails the same way, so it is not the write turnaround.
