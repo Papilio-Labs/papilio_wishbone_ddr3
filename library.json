@@ -1,6 +1,6 @@
 {
   "name": "papilio_wishbone_ddr3",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Wishbone DDR3 controller for the Papilio Retrocade (Tang Primer 20K module, 128 MB): DDR3 PHY and training, controller (1 port validated) with refresh, Wishbone window and hardware memory verify, ESP32 API",
   "keywords": ["papilio", "wishbone", "ddr3", "memory", "fpga", "gowin", "tang-primer-20k"],
   "authors": [
@@ -23,7 +23,7 @@
     },
     {
       "name": "papilio_os",
-      "version": "*",
+      "version": ">=0.4.0",
       "optional": true
     }
   ],

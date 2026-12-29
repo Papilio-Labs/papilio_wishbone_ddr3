@@ -52,8 +52,16 @@ bool ok = ddr3.verify(DDR3_PAT_ADDR, 0, DDR3_TOTAL_WORDS);   // the FPGA tests a
 ```
 
 With Papilio OS: `ddr3 status`, `ddr3 train`, `ddr3 read <addr>`, `ddr3 write <addr> <data>`, `ddr3 fill <addr> <count> <value>`,
-`ddr3 dump <addr> [count]`, `ddr3 verify [walking|addr|random|fill] [start] [size]`, `ddr3 tutorial`. The example is
-`examples/Ddr3CLI`.
+`ddr3 dump <addr> [count]`, `ddr3 verify [walking|addr|random|fill] [start] [size]`, `ddr3 verifystart ...`, `ddr3 verifyresult`,
+`ddr3 tutorial`. The example is `examples/Ddr3CLI`.
+
+**For AI and automation (Papilio OS 0.4.0 machine mode):** the commands print through `PapilioOS.out()`, so their output comes
+back in the reply, and they publish argument specs and read-only flags, so the Papilio Loader MCP shows them as `ddr3_status`,
+`ddr3_read`, `ddr3_write`, ... tools. Addresses and data are hex. `tutorial` is hidden from machines. A machine call must answer
+within a few seconds, so for long runs use `ddr3 verifystart [pattern] [start] [size]` (returns at once) and poll
+`ddr3 verifyresult` (running, PASS, or FAIL with the first failing address) instead of `ddr3 verify`, which waits.
+
+A full 128 MB verify takes about 12 s, so over the MCP start it with `ddr3 verifystart addr` and poll `ddr3 verifyresult`.
 
 ## Use in a core (controller)
 
