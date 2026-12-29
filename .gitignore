@@ -19,3 +19,4 @@ ddr3_parameters.vh
 2Gb_ddr3_parameters.vh
 tests/sim/vendor/
 tests/board/out/
+tests/board4/out/
