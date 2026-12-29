@@ -1,0 +1,15 @@
+papilio_wishbone_ddr3
+Copyright (c) 2026 Papilio Labs
+
+This library is licensed under the MIT License (see LICENSE), with one exception:
+
+  gateware/papilio_ddr3_phy.v
+
+is a modified copy of ddr3_controller.v from
+  nand2mario/ddr3-tang-primer-20k  (https://github.com/nand2mario/ddr3-tang-primer-20k)
+which is licensed under the Apache License, Version 2.0 (see LICENSE-APACHE-2.0).
+It was changed by Papilio Labs (2026) and stays under the Apache License 2.0.
+The change notes are in the header of that file.
+
+The DDR3 pins in gateware/constraints/papilio_retrocade.cst come from the same
+project's tang20k.cst.

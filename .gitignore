@@ -1,0 +1,20 @@
+# Build and sim output
+tests/build/out/
+tests/build/__pycache__/
+tests/sim/out/
+*.vvp
+*.vcd
+*.fst
+__pycache__/
+.pio/
+impl/
+
+# Never commit: vendor files with their own licences (optional full-PHY sim, see tests/sim/README.md)
+# Gowin simulation models
+prim_sim.v
+**/prim_sim.v
+# Micron DDR3 model and its parameter file
+ddr3.v
+ddr3_parameters.vh
+2Gb_ddr3_parameters.vh
+tests/sim/vendor/
