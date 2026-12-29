@@ -18,6 +18,8 @@
  *   ddr3 fill <addr> <count> <value>   - fill a region
  *   ddr3 dump <addr> [count]           - hex dump
  *   ddr3 verify [walking|addr|random|fill] [start] [size]   - hardware verify
+ *   ddr3 verifystart [pattern] [start] [size]  - Start a verify and return
+ *   ddr3 verifyresult    - Running, PASS or FAIL
  *   ddr3 tutorial                      - guided walkthrough
  */
 class PapilioDdr3OS {
@@ -38,6 +40,8 @@ private:
     static void handleFill    (int argc, char** argv);
     static void handleDump    (int argc, char** argv);
     static void handleVerify  (int argc, char** argv);
+    static void handleVerifyStart(int argc, char** argv);
+    static void handleVerifyResult(int argc, char** argv);
     static void handleTutorial(int argc, char** argv);
 
     static const char* patternName(Ddr3Pattern p);
