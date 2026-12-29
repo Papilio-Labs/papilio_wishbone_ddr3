@@ -4,7 +4,13 @@ DDR3 memory for the Papilio Retrocade: the 128 MB DDR3 of the Tang Primer 20K mo
 with its start-up and read training, a controller with 1 to 4 ports, a Wishbone slave for the ESP32, a hardware memory test, an
 ESP32 API and a Papilio OS command line.
 
-**Status: first version, tested in simulation and fitted with the Gowin tools. Not yet run on the board.**
+**Status: first version. Simulated, fitted with the Gowin tools, and run on a Papilio Retrocade (2026-12-28).**
+
+Board results (SRAM load, no flash): training found slots 6/6, read latency 1, no retries; address lines A0-A25 and the 16 data lines
+good; all four hardware verify patterns pass over the full 128 MB, repeatedly (4 cycles in `tests/board`); refresh never more than 7 behind,
+no overrun. The ESP32 API and the Papilio OS commands `ddr3 status`, `train`, `train retrain`, `read`, `write`, `fill`, `dump`, `verify` and
+`tutorial` were run through the template bus, including blocks across page borders, a retrain, and a full 128 MB verify in 11.3 s.
+Not yet tested on the board: the 4-port controller, long soak runs, the unit tests in `tests/hw` (the CLI covers the same calls).
 
 ## Pieces
 
