@@ -1,0 +1,139 @@
+{
+  "name": "papilio_wishbone_ddr3",
+  "version": "0.1.0",
+  "description": "Wishbone DDR3 controller for the Papilio Retrocade (Tang Primer 20K module, 128 MB): DDR3 PHY and training, 1-4 port controller with refresh, Wishbone window and hardware memory verify, ESP32 API",
+  "keywords": ["papilio", "wishbone", "ddr3", "memory", "fpga", "gowin", "tang-primer-20k"],
+  "authors": [
+    {
+      "name": "Papilio Labs",
+      "maintainer": true
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Papilio-Labs/papilio_wishbone_ddr3.git"
+  },
+  "license": "MIT AND Apache-2.0",
+  "frameworks": ["arduino"],
+  "platforms": ["espressif32"],
+  "dependencies": [
+    {
+      "name": "papilio_wishbone_bus",
+      "version": "*"
+    },
+    {
+      "name": "papilio_os",
+      "version": "*",
+      "optional": true
+    }
+  ],
+  "export": {
+    "include": [
+      "src/*.h",
+      "src/*.cpp",
+      "gateware/*.v",
+      "gateware/constraints/*.cst",
+      "gateware/constraints/*.sdc",
+      "LICENSE",
+      "LICENSE-APACHE-2.0",
+      "NOTICE",
+      "README.md",
+      "AI_SKILL.md",
+      "examples/**",
+      "tests/**"
+    ]
+  },
+  "papilio": {
+    "version": "1.0",
+    "gateware": {
+      "modules": [
+        {
+          "file": "gateware/papilio_ddr3_wb.v",
+          "module": "papilio_ddr3_wb",
+          "parameters": {
+            "BASE_ADDR": "16'hA000",
+            "USE_PLL": 1,
+            "PLL_PROFILE": 0,
+            "RL_RETRIES": 0
+          },
+          "description": "Wishbone wrapper: CSR, training and refresh registers, 1024-word paged window, direct access and hardware memory verify"
+        },
+        {
+          "file": "gateware/papilio_ddr3_ctrl.v",
+          "module": "papilio_ddr3_ctrl",
+          "parameters": {
+            "NPORTS": 1,
+            "RLINE": 1,
+            "PORT_NB": "8'hFF",
+            "PORT_LO": "12'o0",
+            "USE_PLL": 1,
+            "PLL_PROFILE": 0
+          },
+          "description": "1-4 port DDR3 controller on pclk (valid/ready, 26-bit word address, byte enables, in-order reads, optional 8-word line), closed page with auto precharge, refresh"
+        },
+        {
+          "file": "gateware/papilio_ddr3_init.v",
+          "module": "papilio_ddr3_init",
+          "parameters": {
+            "USE_PLL": 1,
+            "PLL_PROFILE": 0
+          },
+          "description": "PLL, DDR3 start-up and read training around the PHY; use it alone as the raw mode when you bring your own scheduler"
+        },
+        {
+          "file": "gateware/papilio_ddr3_verify.v",
+          "module": "papilio_ddr3_verify",
+          "description": "Hardware memory verify engine (used by the wrapper)"
+        },
+        {
+          "file": "gateware/papilio_ddr3_phy.v",
+          "module": "papilio_ddr3_phy",
+          "description": "DDR3 PHY for the Gowin GW2A (nand2mario, Apache-2.0, changed by Papilio Labs)"
+        },
+        {
+          "file": "gateware/papilio_ddr3_pll.v",
+          "module": "papilio_ddr3_pll",
+          "description": "rPLL, 27 MHz in, 398.25 MHz DDR3 clock and 99.56 MHz pclk"
+        }
+      ],
+      "constraints": {
+        "papilio_retrocade": "gateware/constraints/papilio_retrocade.cst",
+        "timing": "gateware/constraints/papilio_retrocade.sdc"
+      }
+    },
+    "wishbone": {
+      "type": "slave",
+      "tier": "extended",
+      "address_range": "8 KB (0xA000-0xBFFF)",
+      "data_width": 32,
+      "burst_support": false,
+      "features": ["read", "write", "paged_memory", "memory_verify", "training_status"]
+    },
+    "esp32": {
+      "class": "PapilioDdr3",
+      "headers": ["PapilioDdr3.h"],
+      "init_params": {
+        "base_address": "0xA000"
+      },
+      "init_code": "begin()",
+      "description": "128 MB DDR3 with direct and paged read/write, hardware memory verify, training and refresh status"
+    },
+    "cli": {
+      "enabled": true,
+      "module_name": "ddr3",
+      "os_plugin_class": "PapilioDdr3OS",
+      "os_plugin_header": "PapilioDdr3OS.h",
+      "commands": [
+        "status - Show controller state, refresh counters",
+        "train [retrain] - Show what read training found, or train again",
+        "read <addr> - Read 16-bit word at word address",
+        "write <addr> <data> - Write 16-bit word",
+        "fill <addr> <size> <value> - Fill region with value",
+        "dump <addr> <count> - Hex dump words",
+        "verify [walking|addr|random|fill] [start] [size] - Run hardware memory verification",
+        "help - Show all commands",
+        "tutorial - Interactive step-by-step walkthrough"
+      ]
+    }
+  }
+}
