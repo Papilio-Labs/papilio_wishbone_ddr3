@@ -9,7 +9,7 @@ GW = os.path.join(ROOT, "gateware")
 HDMI = os.environ.get("HDMI", "C:/development/dev_wishbone_bus/libs/papilio_wishbone_hdmi/gateware")
 home = os.environ.get("GOWIN_HOME", "C:/Gowin/Gowin_V1.9.11.03_Education_x64")
 out = os.path.join(HERE, "out")
-shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
+shutil.rmtree(out, onerror=lambda fn, p, e: (os.chmod(p, 0o700), fn(p)) if os.path.exists(p) else None); os.makedirs(out)
 cst = open(os.path.join(GW, "constraints", "papilio_retrocade.cst"), encoding="utf-8").read()
 cst += 'IO_LOC "clk_27mhz" H11;\nIO_PORT "clk_27mhz" IO_TYPE=LVCMOS33 PULL_MODE=NONE;\n'
 cst += "".join(l + "\n" for l in """IO_LOC "O_tmds_clk_p" P6,T6;
