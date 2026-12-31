@@ -2,7 +2,7 @@
 //
 // papilio_ddr3_wb: Wishbone slave for the 128 MB DDR3 of the Tang Primer 20K module, for the ESP32 (papilio_wishbone_bus).
 // The register map is the one of papilio_sdram_wb with the DDR3 extras added; it sits in an 8 KB extended-tier slot,
-// BASE_ADDR 0xA000 by default so that it fits next to the SDRAM library at 0x8000.
+// BASE_ADDR 0xA000 by default so that it sits above the HDMI window (0x2000-0x9FFF) and below the SDRAM library at 0xC000.
 //
 // Offsets from BASE_ADDR (byte addresses of 32-bit registers):
 //   0x00 CSR        read:  [0] init_done  [1] pll_lock  [2] timeout  [3] selftest_fail  [4] phy_ready  [5] ref_overrun
