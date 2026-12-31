@@ -26,8 +26,21 @@ writes, and closes it with auto precharge. It refreshes by itself and never lets
 
 ## Quick start (Wishbone, ESP32)
 
-1. Add the library next to the others in `platformio.ini` and copy the pin and timing constraints:
-   `gateware/constraints/papilio_retrocade.cst` and `.sdc` (the clock port must be called `clk_27mhz`).
+1. Add the library next to the others in `platformio.ini`, build with Gowin EDA and turn on SystemVerilog (the PHY uses
+   `typedef` and type casts), then copy the pin and timing constraints `gateware/constraints/papilio_retrocade.cst` and `.sdc`
+   into `fpga/constraints/` (the clock port must be called `clk_27mhz`):
+
+```ini
+[env:fpga]
+platform = https://github.com/Papilio-Labs/platform-gowin.git
+board = papilio_retrocade_fpga
+framework = hdl
+lib_deps =
+    https://github.com/Papilio-Labs/papilio_wishbone_bus.git     ; the version with the u_interconnect instance name
+    https://github.com/Papilio-Labs/papilio_wishbone_ddr3.git
+board_build.fpga_toolchain = gowin
+board_build.verilog_std = sysv2017       ; needs a platform-gowin with this option (after v1.4.0)
+```
 2. In `top.v`, give the memory pins to the top module and connect the wrapper to the extended tier:
 
 ```verilog
@@ -138,7 +151,9 @@ What this means for use:
 
 ## Toolchain
 
-The library builds with Gowin EDA 1.9.11.03 (the Education edition is enough). **It does not build with the open-source flow
+The library builds with Gowin EDA 1.9.11.03 (the Education edition is enough) and needs `board_build.verilog_std = sysv2017` in
+the project's `platformio.ini` (platform-gowin, see its README), because the PHY is SystemVerilog in `.v` files. A fresh
+papilio-project-template project with this library, `fpga_toolchain = gowin` and that setting builds a bitstream. **It does not build with the open-source flow
 (Yosys + nextpnr-himbaechel, platform-gowin 1.3.0):** nextpnr cannot place OSER8_MEM, IDES8_MEM and DQS, and Yosys does not know DLL.
 This was tried; details in `tests/build/README.md`.
 

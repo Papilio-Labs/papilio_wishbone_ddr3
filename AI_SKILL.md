@@ -29,7 +29,7 @@ tests/hw/                        board tests (pio test)
 - The top module must have the 44 DDR3 pins of `papilio_retrocade.cst`; every top-level port needs an IO_LOC.
 - The clock input is `clk_27mhz` (pin H11). The PLL is inside the library (`USE_PLL=1`); with `USE_PLL=0` give `fclk_in` (4 x `pclk_in`) and `pll_lock_in`.
 - The rPLL and the two clock-gate flops need `INS_LOC` (PLL_L[0], and `u_ddr3/stop_b_s0`, `stop_l_s0` at R28C2). Use the instance path of your design.
-- Build with Gowin 1.9.11.03. The open-source flow cannot place OSER8_MEM, IDES8_MEM, DQS and does not know DLL.
+- Build with Gowin 1.9.11.03 and set `board_build.verilog_std = sysv2017` in `platformio.ini` (platform-gowin option; the PHY uses SystemVerilog). The open-source flow cannot place OSER8_MEM, IDES8_MEM, DQS and does not know DLL.
 - Do not use `$` instance names that include a path different from the .sdc patterns: the .sdc uses `*u_init/g_pll.pll/rpll_inst/CLKOUT` and `*u_ddr3/...`.
 
 ## Register map (base 0xA000)
