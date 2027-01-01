@@ -39,7 +39,7 @@ lib_deps =
     https://github.com/Papilio-Labs/papilio_wishbone_bus.git     ; the version with the u_interconnect instance name
     https://github.com/Papilio-Labs/papilio_wishbone_ddr3.git
 board_build.fpga_toolchain = gowin
-board_build.verilog_std = sysv2017       ; needs a platform-gowin with this option (after v1.4.0)
+board_build.verilog_std = sysv2017       ; needs platform-gowin v1.5.0 or newer
 ```
 2. In `top.v`, give the memory pins to the top module and connect the wrapper to the extended tier:
 
